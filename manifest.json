@@ -1,0 +1,26 @@
+{
+  "name": "Khảo sát địa hình",
+  "short_name": "Khảo sát",
+  "description": "Khảo sát địa hình ngoài thực địa: GPS, VN-2000, đo đạc, chụp ảnh đóng dấu tọa độ, khối lượng đào đắp.",
+  "lang": "vi",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0e0e0c",
+  "theme_color": "#0e0e0c",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

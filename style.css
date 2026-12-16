@@ -1,0 +1,487 @@
+/* ==========================================================
+   Khảo sát địa hình - giao diện ngoài thực địa
+   Nguyên tắc: đọc được dưới nắng, bấm được khi đeo găng tay.
+   Nền đen, chữ trắng, điểm nhấn vàng (màu tiêu chuẩn của máy toàn đạc).
+   Góc bo nhỏ, không đổ bóng: giống thiết bị đo hơn là thẻ web.
+   ========================================================== */
+
+:root {
+  --ink: #0e0e0c;
+  --panel: #1a1a17;
+  --panel-2: #262622;
+  --text: #ffffff;
+  --muted: #b9b9b0;
+  --accent: #f2c400;
+  --ok: #3ddc84;
+  --danger: #ff5a3c;
+  --line: #55554e;
+  --focus: #00e5ff;
+  --radius: 4px;
+  --tap: 56px;
+  --num: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Roboto Mono", monospace;
+  --ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--ink);
+  color: var(--text);
+  font: 500 16px/1.35 var(--ui);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Khung ứng dụng ---------- */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* ---------- Thanh trên ---------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 3px solid var(--accent);
+}
+
+.brand {
+  flex: 1;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status {
+  display: flex;
+  gap: 6px;
+}
+
+.chip {
+  padding: 8px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  font: 700 13px/1 var(--num);
+  white-space: nowrap;
+}
+
+.chip-on  { border-color: var(--ok); color: var(--ok); }
+.chip-off { border-color: var(--danger); color: var(--danger); }
+
+/* ---------- Nút ---------- */
+
+.btn {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 16px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  color: var(--text);
+  font: 800 17px/1 var(--ui);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.btn:active { background: #3a3a34; }
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #000;
+}
+
+.btn-primary:active { background: #d9ad00; }
+
+.btn-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.btn-icon {
+  min-width: var(--tap);
+  padding: 0;
+  font-size: 28px;
+}
+
+/* ---------- Bản đồ ---------- */
+
+.map-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+#map {
+  position: absolute;
+  inset: 0;
+  background: #2a2a26;
+}
+
+/* Nút zoom của Leaflet to hơn cho ngón tay */
+.leaflet-touch .leaflet-bar a {
+  width: 52px;
+  height: 52px;
+  line-height: 52px;
+  font-size: 22px;
+  color: #000;
+}
+
+.leaflet-touch .leaflet-bar {
+  border: 2px solid #000;
+  border-radius: var(--radius);
+}
+
+/* Kết quả đo hiển thị nổi trên bản đồ */
+.readout {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 500;
+  padding: 10px 14px;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  background: rgba(0, 0, 0, 0.88);
+  color: var(--accent);
+  font: 800 22px/1.2 var(--num);
+  pointer-events: none;
+}
+
+/* Nút chụp ảnh: nổi, lớn, dễ bấm */
+.fab {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 500;
+  width: 80px;
+  height: 80px;
+  border: 3px solid #000;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #000;
+  font: 900 16px/1 var(--ui);
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+}
+
+.fab:active { transform: scale(0.95); }
+
+/* ---------- Bảng tọa độ (kéo lên xuống) ---------- */
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-top: 2px solid var(--line);
+}
+
+.sheet-handle {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  background: var(--panel-2);
+  color: var(--text);
+  font: 800 16px/1 var(--ui);
+  cursor: pointer;
+}
+
+.sheet-handle::before {
+  content: "▲";
+  margin-right: 8px;
+  color: var(--accent);
+}
+
+.sheet.is-open .sheet-handle::before { content: "▼"; }
+
+.sheet-body {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 44dvh;
+  padding: 10px 12px;
+  overflow-y: auto;
+}
+
+.sheet.is-open .sheet-body { display: flex; }
+
+.seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.seg-btn {
+  min-height: 52px;
+  border: 0;
+  background: var(--panel-2);
+  color: var(--text);
+  font: 800 16px/1 var(--ui);
+  cursor: pointer;
+}
+
+.seg-btn.is-active {
+  background: var(--accent);
+  color: #000;
+}
+
+/* ---------- Ô nhập ---------- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+input,
+select {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 12px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: #000;
+  color: var(--text);
+  font: 700 18px/1 var(--num);
+}
+
+input:focus,
+select:focus { border-color: var(--accent); }
+
+/* ---------- Bảng tọa độ ---------- */
+
+.table-wrap {
+  overflow-x: auto;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.coord-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 600 15px/1.2 var(--num);
+  font-variant-numeric: tabular-nums;
+}
+
+.coord-table th,
+.coord-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.coord-table th {
+  background: var(--panel-2);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.coord-table tr:last-child td { border-bottom: 0; }
+
+.row-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+.row-btns .btn {
+  padding: 0 8px;
+  font-size: 15px;
+}
+
+/* Ảnh đã chụp gắn tọa độ */
+.photo-list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.photo-list:empty { display: none; }
+
+.photo-list img {
+  flex: 0 0 auto;
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+}
+
+/* ---------- Thanh dưới: công cụ đo và tệp ---------- */
+
+.dock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  background: var(--panel);
+  border-top: 3px solid var(--accent);
+}
+
+.tools {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tools::-webkit-scrollbar { display: none; }
+
+.tool {
+  flex: 0 0 auto;
+  min-height: var(--tap);
+  padding: 0 14px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  color: var(--text);
+  font: 800 15px/1 var(--ui);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tool.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #000;
+}
+
+.tool-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.files {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.files .btn {
+  font-size: 15px;
+}
+
+.files .btn-primary {
+  grid-column: 1 / -1;
+}
+
+/* ---------- Modal khối lượng đào đắp ---------- */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 600px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 2px solid var(--accent);
+  border-radius: 8px 8px 0 0;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 2px solid var(--line);
+}
+
+.modal-head h2 {
+  margin: 0;
+  color: var(--accent);
+  font-size: 20px;
+}
+
+.modal-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 14px;
+}
+
+.modal-body h3 {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-size: 16px;
+}
+
+.modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 0 14px;
+}
+
+.result {
+  margin: 14px;
+  padding: 12px;
+  border: 2px solid var(--ok);
+  border-radius: var(--radius);
+  font: 700 16px/1.6 var(--num);
+}
+
+.result:empty { display: none; }
+
+/* ---------- Giảm chuyển động nếu người dùng yêu cầu ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+/* ---------- Màn hình rộng (máy tính bảng) ---------- */
+
+@media (min-width: 700px) {
+  .modal { align-items: center; }
+  .modal-card { border-radius: 8px; }
+  .fab { width: 88px; height: 88px; }
+}

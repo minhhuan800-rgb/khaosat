@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0E0E0C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Khảo sát địa hình</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <h1 class="brand">Khảo sát địa hình</h1>
+    <div class="status">
+      <span id="gpsState" class="chip chip-off">GPS tắt</span>
+      <span id="gpsAcc" class="chip">± -- m</span>
+    </div>
+    <button id="btnLocate" class="btn btn-icon" type="button" aria-label="Định vị vị trí hiện tại">⌖</button>
+  </header>
+
+  <main class="map-wrap">
+    <div id="map" role="region" aria-label="Bản đồ khảo sát"></div>
+    <div id="measureReadout" class="readout" hidden aria-live="polite"></div>
+    <button id="btnPhoto" class="fab" type="button" aria-label="Chụp ảnh gắn tọa độ">Chụp</button>
+  </main>
+
+  <section id="coordSheet" class="sheet" aria-label="Bảng tọa độ">
+    <button id="btnSheet" class="sheet-handle" type="button" aria-expanded="false" aria-controls="sheetBody">
+      Bảng tọa độ
+    </button>
+    <div id="sheetBody" class="sheet-body">
+
+      <div class="seg" role="group" aria-label="Hệ tọa độ hiển thị">
+        <button type="button" class="seg-btn is-active" data-datum="WGS84" aria-pressed="true">WGS84</button>
+        <button type="button" class="seg-btn" data-datum="VN2000" aria-pressed="false">VN-2000</button>
+      </div>
+
+      <label class="field">
+        Kinh tuyến trục VN-2000 (độ)
+        <input id="vnCentral" type="number" step="0.25" value="105" inputmode="decimal" />
+      </label>
+
+      <div class="table-wrap">
+        <table class="coord-table">
+          <thead>
+            <tr>
+              <th scope="col">Điểm</th>
+              <th scope="col" id="colX">Vĩ độ</th>
+              <th scope="col" id="colY">Kinh độ</th>
+              <th scope="col">Cao độ (m)</th>
+            </tr>
+          </thead>
+          <tbody id="coordBody">
+            <tr><td colspan="4">Chưa có điểm nào được lưu.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="row-btns">
+        <button id="btnSavePoint" class="btn btn-primary" type="button">Lưu điểm</button>
+        <button id="btnExportCsv" class="btn" type="button">Xuất CSV</button>
+        <button id="btnClearPoints" class="btn btn-danger" type="button">Xóa điểm</button>
+      </div>
+
+      <div id="photoList" class="photo-list" aria-label="Ảnh đã chụp"></div>
+    </div>
+  </section>
+
+  <footer class="dock">
+    <nav class="tools" aria-label="Thanh công cụ đo đạc">
+      <button class="tool is-active" data-tool="pan" type="button" aria-pressed="true">Di chuyển</button>
+      <button class="tool" data-tool="point" type="button" aria-pressed="false">Điểm</button>
+      <button class="tool" data-tool="distance" type="button" aria-pressed="false">Khoảng cách</button>
+      <button class="tool" data-tool="area" type="button" aria-pressed="false">Diện tích</button>
+      <button class="tool" data-tool="angle" type="button" aria-pressed="false">Góc</button>
+      <button id="btnUndo" class="tool" type="button">Hoàn tác</button>
+      <button id="btnClearMeasure" class="tool tool-danger" type="button">Xóa đo</button>
+    </nav>
+
+    <nav class="files" aria-label="Nhập tệp và tính toán">
+      <button id="btnImportCad" class="btn" type="button">Nhập DWG/DXF</button>
+      <button id="btnImportKml" class="btn" type="button">Nhập KML/KMZ</button>
+      <button id="btnVolume" class="btn btn-primary" type="button">Khối lượng đào đắp</button>
+    </nav>
+  </footer>
+</div>
+
+<!-- Input ẩn: được kích hoạt bằng các nút ở trên -->
+<input id="fileCad" type="file" accept=".dwg,.dxf" hidden />
+<input id="fileKml" type="file" accept=".kml,.kmz" hidden />
+<input id="filePhoto" type="file" accept="image/*" capture="environment" hidden />
+
+<!-- Modal tính khối lượng đào đắp -->
+<div id="volModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="volTitle" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="volTitle">Khối lượng đào đắp</h2>
+      <button id="btnVolClose" class="btn btn-icon" type="button" aria-label="Đóng">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <h3>Phần đào</h3>
+      <label class="field">
+        Diện tích đào (m²)
+        <input id="volCutArea" type="number" min="0" step="0.01" inputmode="decimal" />
+      </label>
+      <label class="field">
+        Chiều sâu đào trung bình (m)
+        <input id="volCutDepth" type="number" min="0" step="0.01" inputmode="decimal" />
+      </label>
+
+      <h3>Phần đắp</h3>
+      <label class="field">
+        Diện tích đắp (m²)
+        <input id="volFillArea" type="number" min="0" step="0.01" inputmode="decimal" />
+      </label>
+      <label class="field">
+        Chiều cao đắp trung bình (m)
+        <input id="volFillDepth" type="number" min="0" step="0.01" inputmode="decimal" />
+      </label>
+
+      <h3>Hệ số</h3>
+      <label class="field">
+        Hệ số tơi xốp đất đào (Kt)
+        <input id="volSwell" type="number" min="1" step="0.01" value="1.25" inputmode="decimal" />
+      </label>
+      <label class="field">
+        Hệ số đầm nén đất đắp (Kđn)
+        <input id="volCompact" type="number" min="0.5" step="0.01" value="0.95" inputmode="decimal" />
+      </label>
+    </div>
+
+    <div class="modal-actions">
+      <button id="btnVolCalc" class="btn btn-primary" type="button">Tính</button>
+      <button id="btnVolReset" class="btn" type="button">Nhập lại</button>
+    </div>
+
+    <div id="volResult" class="result" aria-live="polite"></div>
+  </div>
+</div>
+
+<!-- Thư viện bên thứ ba -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/proj4@2.9.2/dist/proj4.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<!-- Mã của dự án -->
+<script src="survey-math.js"></script>
+<script src="cad-gis.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

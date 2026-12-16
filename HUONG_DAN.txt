@@ -1,0 +1,26 @@
+HUONG DAN NHANH - TAO FILE APK CHO DIEN THOAI ANDROID
+
+1. Giai nen file KhaoSatDiaHinh.zip vao mot thu muc, vi du Desktop\KhaoSat.
+   Tat ca cac file (index.html, app.js, build_apk.bat, ...) phai nam cung mot thu muc.
+
+2. Nhap dup chuot vao build_apk.bat.
+   Neu Windows hoi quyen quan tri (UAC) hoac hoi cho phep cai dat, chon Yes.
+
+3. Cho den khi cua so bao "THANH CONG".
+   Lan dau mat khoang 20-40 phut va can khoang 5 GB o dia.
+   Cac lan sau nhanh hon nhieu.
+
+4. File APK nam trong thu muc APK, ten KhaoSatDiaHinh.apk.
+   Thu muc nay tu mo ra sau khi build xong.
+
+5. Chep KhaoSatDiaHinh.apk sang dien thoai Android (qua cap USB, Zalo, Google Drive...).
+   Mo file tren dien thoai. Neu may hoi, cho phep "Cai dat ung dung khong xac dinh" cho trinh quan ly tep.
+
+6. Mo ung dung va cho phep quyen Vi tri va Camera khi duoc hoi.
+
+LUU Y
+- Sau khi sua file web (index.html, app.js, ...), chay lai build_apk.bat de tao APK moi.
+- Khong xoa thu muc survey-app: day la noi chua du an Android, giup lan build sau nhanh hon.
+- Neu gap loi, chup anh cua so mau den chua thong bao loi va gui cho nguoi ho tro.
+- Yeu cau: Windows 10 (ban 1809 tro len) hoac Windows 11, co cong cu winget.
+  Neu thieu winget, cai "Trinh cai dat ung dung" (App Installer) tu Microsoft Store.
