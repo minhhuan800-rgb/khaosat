@@ -485,3 +485,89 @@ select:focus { border-color: var(--accent); }
   .modal-card { border-radius: 8px; }
   .fab { width: 88px; height: 88px; }
 }
+
+/* ---------- Chọn loại bản đồ, ghi chú, popup ---------- */
+.layers {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.layers .btn {
+  min-height: 48px;
+  padding: 0 12px;
+  font-size: 15px;
+  background: rgba(0, 0, 0, 0.85);
+}
+
+.layers .btn.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #000;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.leaflet-popup-content {
+  margin: 12px 14px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.leaflet-popup-content small {
+  color: #444;
+}
+
+.warn {
+  margin-top: 8px;
+  padding: 8px;
+  border: 2px solid var(--danger);
+  border-radius: var(--radius);
+  color: var(--danger);
+  font: 600 14px/1.4 var(--ui);
+}
+
+.code-list {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.code-row small {
+  color: var(--muted);
+}
+
+.row-inline {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: #000;
+  color: var(--text);
+  font: 600 16px/1.4 var(--num);
+}

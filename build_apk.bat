@@ -127,7 +127,7 @@ exit /b 0
 
 :prepare_project
 if not exist "%APP%\www" mkdir "%APP%\www"
-for %%F in (index.html style.css app.js cad-gis.js survey-math.js manifest.json sw.js) do copy /Y "%ROOT%%%F" "%APP%\www\" >nul
+for %%F in (index.html style.css app.js cad-gis.js survey-math.js stakeout.js cogo.js manifest.json sw.js) do copy /Y "%ROOT%%%F" "%APP%\www\" >nul
 if exist "%ROOT%icons" xcopy "%ROOT%icons" "%APP%\www\icons\" /E /I /Y >nul
 if exist "%APP%\www\vendor\proj4.js" goto :patch_html
 call :get_vendor

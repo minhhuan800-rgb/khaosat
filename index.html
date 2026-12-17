@@ -20,12 +20,18 @@
       <span id="gpsState" class="chip chip-off">GPS tắt</span>
       <span id="gpsAcc" class="chip">± -- m</span>
     </div>
+    <button id="btnJobs" class="btn" type="button" aria-label="Quản lý công trình">Công trình</button>
     <button id="btnLocate" class="btn btn-icon" type="button" aria-label="Định vị vị trí hiện tại">⌖</button>
   </header>
 
   <main class="map-wrap">
     <div id="map" role="region" aria-label="Bản đồ khảo sát"></div>
     <div id="measureReadout" class="readout" hidden aria-live="polite"></div>
+    <div class="layers" role="group" aria-label="Loại bản đồ">
+      <button class="btn" type="button" data-layer="street" aria-pressed="false">Đường phố</button>
+      <button class="btn" type="button" data-layer="terrain" aria-pressed="false">Địa hình</button>
+      <button class="btn" type="button" data-layer="satellite" aria-pressed="false">Vệ tinh</button>
+    </div>
     <button id="btnPhoto" class="fab" type="button" aria-label="Chụp ảnh gắn tọa độ">Chụp</button>
   </main>
 
@@ -34,6 +40,11 @@
       Bảng tọa độ
     </button>
     <div id="sheetBody" class="sheet-body">
+
+      <label class="field">
+        Tỉnh, thành phố (di chuyển bản đồ)
+        <select id="provinceSel" aria-label="Chọn tỉnh, thành phố"></select>
+      </label>
 
       <div class="seg" role="group" aria-label="Hệ tọa độ hiển thị">
         <button type="button" class="seg-btn is-active" data-datum="WGS84" aria-pressed="true">WGS84</button>
@@ -44,7 +55,24 @@
         Kinh tuyến trục VN-2000 (độ)
         <input id="vnCentral" type="number" step="0.25" value="105" inputmode="decimal" />
       </label>
+      <p class="hint">Kinh tuyến trục phải nhập theo quy định của dự án hoặc tỉnh. Ứng dụng không tự suy ra từ vị trí.</p>
+      <label class="field">
+        Hệ tọa độ trong bản vẽ DXF
+        <select id="cadMode" aria-label="Hệ tọa độ trong bản vẽ DXF">
+          <option value="vn_en">VN-2000, X = Đông, Y = Bắc (AutoCAD)</option>
+          <option value="vn_ne">VN-2000, X = Bắc, Y = Đông</option>
+          <option value="wgs">WGS84, X = kinh độ, Y = vĩ độ</option>
+        </select>
+      </label>
 
+      <div class="row-btns">
+        <button id="btnCodes" class="btn" type="button">Sửa mã</button>
+        <button id="btnLineEnd" class="btn" type="button">Kết thúc đường</button>
+      </div>
+      <label class="field">
+        Mã đối tượng đang đo
+        <select id="codeSel" aria-label="Mã đối tượng đang đo"></select>
+      </label>
       <div class="table-wrap">
         <table class="coord-table">
           <thead>
@@ -80,6 +108,8 @@
       <button class="tool" data-tool="angle" type="button" aria-pressed="false">Góc</button>
       <button id="btnUndo" class="tool" type="button">Hoàn tác</button>
       <button id="btnClearMeasure" class="tool tool-danger" type="button">Xóa đo</button>
+      <button id="btnStakeout" class="tool" type="button">Bố trí điểm</button>
+      <button id="btnCogo" class="tool" type="button">Giao hội, chuyền</button>
     </nav>
 
     <nav class="files" aria-label="Nhập tệp và tính toán">
@@ -91,8 +121,8 @@
 </div>
 
 <!-- Input ẩn: được kích hoạt bằng các nút ở trên -->
-<input id="fileCad" type="file" accept=".dwg,.dxf" hidden />
-<input id="fileKml" type="file" accept=".kml,.kmz" hidden />
+<input id="fileCad" type="file" hidden />
+<input id="fileKml" type="file" hidden />
 <input id="filePhoto" type="file" accept="image/*" capture="environment" hidden />
 
 <!-- Modal tính khối lượng đào đắp -->
@@ -144,6 +174,156 @@
   </div>
 </div>
 
+<!-- Modal bố trí điểm (stakeout) -->
+<div id="stakeModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="stakeTitle" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="stakeTitle">Bố trí điểm</h2>
+      <button id="btnStakeClose" class="btn btn-icon" type="button" aria-label="Đóng">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="field">
+        Tên điểm thiết kế
+        <input id="stakeName" type="text" value="BT1" />
+      </label>
+      <label class="field">
+        Dung sai (m)
+        <input id="stakeTol" type="number" min="0.001" step="0.001" value="0.02" inputmode="decimal" />
+      </label>
+      <label class="field">
+        X Bắc thiết kế (m)
+        <input id="stakeX" type="number" step="0.001" inputmode="decimal" />
+      </label>
+      <label class="field">
+        Y Đông thiết kế (m)
+        <input id="stakeY" type="number" step="0.001" inputmode="decimal" />
+      </label>
+    </div>
+    <div class="modal-actions">
+      <button id="btnStakeGo" class="btn btn-primary" type="button">Bắt đầu dẫn</button>
+      <button id="btnStakeStop" class="btn" type="button">Dừng</button>
+    </div>
+    <div id="stakeResult" class="result" aria-live="polite"></div>
+  </div>
+</div>
+
+<!-- Modal quản lý mã đối tượng -->
+<div id="codesModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="codesTitle" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="codesTitle">Mã đối tượng</h2>
+      <button id="btnCodesClose" class="btn btn-icon" type="button" aria-label="Đóng">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="codeList" class="code-list"></div>
+      <label class="field">
+        Tên mã mới
+        <input id="newCodeName" type="text" maxlength="30" />
+      </label>
+      <label class="field">
+        Loại đối tượng
+        <select id="newCodeType">
+          <option value="point">Điểm</option>
+          <option value="line">Đường nét</option>
+          <option value="area">Vùng khép kín</option>
+        </select>
+      </label>
+    </div>
+    <div class="modal-actions">
+      <button id="btnAddCode" class="btn btn-primary" type="button">Thêm mã</button>
+      <button id="btnCodesReset" class="btn" type="button">Khôi phục mặc định</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal quản lý công trình -->
+<div id="jobModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="jobTitle" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="jobTitle">Công trình</h2>
+      <button id="btnJobClose" class="btn btn-icon" type="button" aria-label="Đóng">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="jobList" class="code-list"></div>
+      <label class="field">
+        Tên công trình mới
+        <input id="newJobName" type="text" maxlength="60" />
+      </label>
+    </div>
+    <div class="modal-actions">
+      <button id="btnJobCreate" class="btn btn-primary" type="button">Tạo công trình mới</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal giao hội và đường chuyền -->
+<div id="cogoModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="cogoTitle" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="cogoTitle">Giao hội và đường chuyền</h2>
+      <button id="btnCogoClose" class="btn btn-icon" type="button" aria-label="Đóng">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="field">
+        Kiểu tính
+        <select id="cogoMode">
+          <option value="angles">Giao hội góc</option>
+          <option value="dists">Giao hội cạnh</option>
+          <option value="trav">Đường chuyền</option>
+        </select>
+      </label>
+      <label class="field">
+        Tiền tố tên điểm mới
+        <input id="cgName" type="text" value="P" maxlength="10" />
+      </label>
+      <label class="field">
+        Điểm gốc A
+        <select id="cgA"></select>
+      </label>
+      <label class="field">
+        Điểm gốc B (điểm lùi)
+        <select id="cgB"></select>
+      </label>
+      <label class="field" data-cogo="angles">
+        Phương vị A đến P (độ)
+        <input id="cgAzA" type="number" step="0.0001" inputmode="decimal" />
+      </label>
+      <label class="field" data-cogo="angles">
+        Phương vị B đến P (độ)
+        <input id="cgAzB" type="number" step="0.0001" inputmode="decimal" />
+      </label>
+      <label class="field" data-cogo="dists">
+        Khoảng cách A đến P (m)
+        <input id="cgDA" type="number" step="0.001" inputmode="decimal" />
+      </label>
+      <label class="field" data-cogo="dists">
+        Khoảng cách B đến P (m)
+        <input id="cgDB" type="number" step="0.001" inputmode="decimal" />
+      </label>
+      <label class="field" data-cogo="dists">
+        Nghiệm sẽ lưu
+        <select id="cgSol">
+          <option value="0">Nghiệm 1</option>
+          <option value="1">Nghiệm 2</option>
+        </select>
+      </label>
+      <label class="field" data-cogo="trav">
+        Điểm cuối E (đã biết)
+        <select id="cgE"></select>
+      </label>
+      <label class="field" data-cogo="trav" style="grid-column: 1 / -1">
+        Mỗi dòng: góc đo tại trạm (độ thập phân), cạnh tới trạm kế tiếp (m)
+        <textarea id="cgLegs" rows="5" inputmode="decimal" placeholder="90.0000 45.123"></textarea>
+      </label>
+    </div>
+    <div id="cogoResult" class="result" aria-live="polite"></div>
+    <div class="modal-actions">
+      <button id="btnCogoCalc" class="btn btn-primary" type="button">Tính</button>
+      <button id="btnCogoSave" class="btn" type="button">Lưu kết quả</button>
+    </div>
+  </div>
+</div>
+
 <!-- Thư viện bên thứ ba -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/proj4@2.9.2/dist/proj4.js"></script>
@@ -152,6 +332,8 @@
 <!-- Mã của dự án -->
 <script src="survey-math.js"></script>
 <script src="cad-gis.js"></script>
+<script src="stakeout.js"></script>
+<script src="cogo.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

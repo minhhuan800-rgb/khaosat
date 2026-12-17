@@ -1,11 +1,10 @@
 /* cad-gis.js - Nhập DXF, KML, KMZ thành danh sách điểm WGS84
  * Hợp đồng: CadGis.importFile(file, kind, opts) -> Promise<[{name, lat, lon, Z}]>
- *   kind: 'cad' | 'kml'
+ *   Nhận diện định dạng theo NỘI DUNG file (kind chỉ là gợi ý).
  *   opts.lon0: kinh tuyến trục VN-2000 (mặc định 105)
- *   opts.cadCoord: 'VN2000' (mặc định) | 'WGS84', hệ tọa độ trong bản vẽ DXF
+ *   opts.cadCoord: 'VN2000' (mặc định) | 'WGS84' - hệ tọa độ trong bản vẽ DXF
  *   opts.cadAxis: 'EN' (mặc định, X = Đông, Y = Bắc như AutoCAD) | 'NE' (X = Bắc, Y = Đông)
- * DWG là định dạng nhị phân, chưa đọc trực tiếp: cần xuất sang DXF.
- * Phụ thuộc: SurveyMath (survey-math.js), JSZip (index.html).
+ * Phụ thuộc: SurveyMath (survey-math.js), JSZip (vendor/jszip.min.js).
  */
 (() => {
   'use strict';
@@ -13,19 +12,40 @@
   const MAX_POINTS = 5000;
 
   async function importFile(file, kind, opts = {}) {
-    const lname = file.name.toLowerCase();
-    if (kind === 'kml') {
-      const pts = lname.endsWith('.kmz') ? await parseKmz(file) : parseKml(await file.text());
-      return finish(pts);
+    const buf = await file.arrayBuffer();
+    const head = new Uint8Array(buf, 0, Math.min(buf.byteLength, 32));
+    const sig = String.fromCharCode(...head);
+
+    if (sig.startsWith('AC10')) {
+      throw new Error('Đây là file DWG, chưa đọc trực tiếp. Trong AutoCAD chọn Save As, định dạng AutoCAD DXF, rồi nhập lại.');
     }
-    if (lname.endsWith('.dwg')) {
-      throw new Error('DWG chưa đọc trực tiếp. Hãy xuất sang DXF (SAVEAS → DXF trong AutoCAD).');
+    if (sig.startsWith('AutoCAD Binary DXF')) {
+      throw new Error('DXF dạng Binary chưa hỗ trợ. Trong AutoCAD chọn Save As, định dạng AutoCAD DXF (ASCII).');
     }
-    return finish(parseDxf(await file.text(), opts));
+    if (head[0] === 0x50 && head[1] === 0x4b) {      // "PK" = file ZIP -> KMZ
+      return finish(await parseKmz(buf));
+    }
+    const text = decodeText(buf);
+    if (text.trimStart().startsWith('<')) {           // XML -> KML
+      return finish(parseKml(text));
+    }
+    return finish(parseDxf(text, opts));
+  }
+
+  /** UTF-8 trước; nếu lỗi thì thử Windows-1258 (bảng mã tiếng Việt cũ) */
+  function decodeText(buf) {
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(buf);
+    } catch {
+      try { return new TextDecoder('windows-1258').decode(buf); }
+      catch { return new TextDecoder('utf-8').decode(buf); }
+    }
   }
 
   function finish(pts) {
-    if (!pts.length) throw new Error('Không tìm thấy điểm nào trong tệp');
+    if (!pts.length) {
+      throw new Error('Không tìm thấy điểm nào. DXF cần có POINT, TEXT hoặc LWPOLYLINE ở không gian mô hình (không nằm trong khối INSERT).');
+    }
     if (pts.length > MAX_POINTS) throw new Error(`Tệp có ${pts.length} điểm, vượt giới hạn ${MAX_POINTS}`);
     return pts;
   }
@@ -53,11 +73,11 @@
     return out;
   }
 
-  async function parseKmz(file) {
-    if (!window.JSZip) throw new Error('Chưa nạp JSZip');
-    const zip = await JSZip.loadAsync(file);
+  async function parseKmz(buf) {
+    if (!window.JSZip) throw new Error('Thiếu thư viện JSZip (vendor/jszip.min.js). Hãy build lại APK.');
+    const zip = await window.JSZip.loadAsync(buf);
     const entry = Object.values(zip.files).find((f) => /\.kml$/i.test(f.name));
-    if (!entry) throw new Error('KMZ không có tệp .kml bên trong');
+    if (!entry) throw new Error('File KMZ không có tệp .kml bên trong');
     return parseKml(await entry.async('string'));
   }
 
@@ -100,9 +120,8 @@
       const X = swap ? x : y;
       const Y = swap ? y : x;
       const ll = window.SurveyMath.vnToWgs(X, Y, lon0);
-      // Kiểm tra nhanh: điểm phải nằm trong lãnh thổ Việt Nam
       if (ll.lat < 5 || ll.lat > 25 || ll.lon < 100 || ll.lon > 118) {
-        throw new Error('Tọa độ bản vẽ không nằm trong lãnh thổ Việt Nam. Kiểm tra hệ tọa độ hoặc trục X/Y.');
+        throw new Error('Tọa độ trong bản vẽ không nằm trong lãnh thổ Việt Nam. Hãy đổi "Hệ tọa độ trong bản vẽ" ở bảng tọa độ rồi nhập lại.');
       }
       return ll;
     };
